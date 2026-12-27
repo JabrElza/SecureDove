@@ -1,75 +1,101 @@
 # SecureDove
 
-An end-to-end encrypted one-on-one chat app. Messages are encrypted in the browser, so the server
-only ever stores ciphertext and can't read them.
+A chat app where the server can't read your messages.
 
-**Team Name:** FortKnoxMessanger
+Messages get encrypted in your browser before they're sent. The server only stores scrambled text, so even someone with full access to the database can't see what you wrote.
 
-**Team Contact:** Teammate
+## What it does
 
-**Team Members:** Teammate, Jabr Elzahiri, Teammate, Teammate, Teammate, Teammate
+- Private one-on-one chat with end-to-end encryption
+- Login with optional 2FA (two-factor authentication)
+- Key fingerprints, so you can check you're really talking to the right person
+- Warnings when a message was changed, faked, or sent twice
+- Login limits, so nobody can sit there guessing passwords
 
-## Project Steps
+## How the encryption works
 
-1. Strip a plain group chat app down to accounts and chat, and fix its known security bugs.
-2. Give each browser its own encryption keypair. The private key never leaves the browser; the
-   server keeps a directory of public keys.
-3. Encrypt every message in the browser (ECDH P-256, HKDF-SHA256, AES-256-GCM) and check its
-   integrity before showing it.
-4. Remove every place the server could see plaintext, and add rate limiting and login lockout.
+1. Your browser makes its own key pair. The private key stays in your browser and can't be exported.
+2. The server only holds public keys.
+3. When you open a chat, both browsers work out the same secret key on their own (ECDH P-256 and HKDF-SHA256). That key never gets sent anywhere.
+4. Each message is locked with AES-256-GCM and a new random IV. If anyone changes even one bit, it won't open.
+5. Every message is tied to its conversation, so it can't be copied into a different chat.
 
-## Startup Instructions
+## Run it
 
-You need Docker and `openssl`.
+You need [Docker](https://www.docker.com/) and `openssl`. On Windows, run these inside WSL.
 
-1. Make the HTTPS certificate and login keys (only once):
+```bash
+./setup.sh                     # makes your local keys and certificate, only needed once
+docker compose up -d --build
+```
 
-   ```bash
-   ./setup.sh
-   ```
+Open **https://localhost**. Your browser will warn you about the certificate because it's self-signed. That's expected on your own machine, so click past it.
 
-2. Start the app:
+To stop it:
 
-   ```bash
-   docker compose up -d --build
-   ```
+```bash
+docker compose down
+```
 
-3. Open **https://localhost** and click past the certificate warning (the certificate is
-   self-signed). Use `https://localhost`, not port 8080, or you won't stay logged in.
+## Try it
 
-4. To stop it, run `docker compose down`.
+1. Open a normal window and an incognito window.
+2. Make a different account in each one.
+3. In each window, go to `https://localhost/api/users/@me` and copy the `id`.
+4. Go to `/chat`, paste the other account's id under **Private Encrypted Chat**, and click **Open Chat**.
+5. Send a few messages.
 
-## Trying the Encrypted Chat
+Now look at what the server actually has:
 
-1. Open two separate browser sessions, such as a normal window and an incognito window.
-2. Register a different account in each one.
-3. In each window, visit `https://localhost/api/users/@me` and copy the `id`.
-4. Go to `/chat`, paste the other account's id under **Private Encrypted Chat**, and click
-   **Open Chat**.
-5. Send messages back and forth. To see that the server only has ciphertext, run:
+```bash
+docker compose exec mongo mongo cse418 --quiet --eval 'db.messages.find({}, {_id:0, ciphertext:1, iv:1}).forEach(printjson)'
+```
 
-   ```bash
-   docker compose exec mongo mongo cse418 --quiet --eval 'db.messages.find({}, {_id:0, ciphertext:1, iv:1}).forEach(printjson)'
-   ```
+You'll only see scrambled text.
 
+## We broke it, then fixed it
 
-## Security countermeasures (Milestone 4)
+Another team attacked our app and wrote up what they found. This is what we fixed:
 
-After our paired team's Milestone 3 attacks, we hardened SecureDove:
+| Problem | Fix |
+|---|---|
+| File paths could reach outside the public folder | The server only serves files inside `public/` |
+| You could change a password without entering the old one | It now asks for your current password or a 2FA code |
+| The 2FA secret was sent to an outside QR code site | The QR code is made in your browser |
+| Account changes went by username, which can change | They now go by an account ID that never changes |
+| Two people signing up at once could get the same username | The database blocks duplicates |
 
-- 2FA secret never leaves the browser: the enrollment QR code is generated
-  locally (public/js/vendor/qrcode.js); nothing is sent to an external QR service.
-- Account actions are keyed on the immutable account id (JWT "sub"), not the
-  username, so a renamed or replayed session can only affect its own account.
-- 2FA regeneration uses a pending-secret confirm: the old code keeps working
-  until a code from the new secret is verified.
-- Static file serving is confined to the public/ directory; path traversal
-  (e.g. /public/../../etc/passwd) is rejected.
-- Usernames are unique at the database layer (unique index), closing the
-  registration race that could create duplicate accounts.
+## My part
 
+This was a team of six. I worked on:
 
-Regression tests:
-  python3 tests/traversal/test_traversal.py          # traversal blocked (5/5)
-  python3 tests/totp_identity/test_totp_identity.py   # 2FA identity (4/4)
-  node tests/qr/run-node.mjs                          # no external QR service
+- The encryption module and its tests (`public/js/crypto-service.js`)
+- The fingerprint check between two users (`public/js/contact-verifier.js`)
+- Asking for the current password before changing it
+- Requiring login for user search and limiting the results
+- Tests that make sure the fixed bugs don't come back
+
+## Run the tests
+
+```bash
+node tests/crypto/run-node.mjs
+node tests/verify/run-node.mjs
+node tests/keys/run-node.mjs
+node tests/qr/run-node.mjs
+python3 tests/traversal/test_traversal.py
+python3 tests/totp_identity/test_totp_identity.py
+
+pip install bcrypt
+python3 tests/password_stepup/test_password_stepup.py
+python3 tests/username_unique/test_username_unique.py
+```
+
+## What it doesn't do yet
+
+- **No forward secrecy.** Each pair of users shares one long-term key, so if a private key ever got stolen, old messages could be read too. Signal fixes this by changing keys all the time.
+- **One browser only.** Your key lives in one browser, so you can't read old messages on another device.
+- **You have to compare fingerprints yourself.** If you skip it, a dishonest server could hand you the wrong key.
+
+## Built with
+
+JavaScript (Web Crypto API), Python, MongoDB, WebSockets, nginx, Docker
