@@ -1,38 +1,14 @@
 <h1 class="mb-4">Chat</h1>
 
-<div id="messages" class="h-[70vh] overflow-y-auto w-full"></div>
-
-<span id="editIndicator" class="hidden">Editing...</span>
-
-<div class="flex flex-row">
-  <form
-    onsubmit="sendMessage(event)"
-    class="flex items-center gap-4 w-full mt-4"
-  >
-    <input
-      id="new-message"
-      class="w-full px-3 py-1 rounded-md"
-      type="text"
-      placeholder="Type a message"
-    />
-    <button
-      type="submit"
-      class="bg-gray-700 rounded-xl px-4 py-2 active:bg-gray-500"
-    >
-      Send
-    </button>
-  </form>
-</div>
-
-<div class="mt-8 border-t border-gray-600 pt-4">
-  <h2 class="text-xl font-semibold mb-4">Private Encrypted Chat</h2>
+<div>
+  <p class="mb-4">Your ID: <span id="my-user-id" class="font-mono select-all"></span></p>
 
   <div class="flex items-center gap-2 mb-4">
     <input
       id="private-user-id"
       class="w-full px-3 py-1 rounded-md text-black"
       type="text"
-      placeholder="User ID"
+      placeholder="Your friend's ID"
     />
 
     <button
@@ -81,7 +57,7 @@
       id="verify-user-id"
       class="px-3 py-1 rounded-md text-black"
       type="text"
-      placeholder="Contact's user id"
+      placeholder="Your friend's ID"
     />
     <button
       id="verify-button"
@@ -101,8 +77,6 @@
   ensureEnrolledOrExplain();
 </script>
 
-<script src="/public/js/chat.js" type="module"></script>
-
 <script type="module">
   // shows your own fingerprint right away, and lets you type in someone
   // else's user id to see their fingerprint too
@@ -120,8 +94,10 @@
   const showButton = document.getElementById("verify-button");
   const myUserId = await getMyUserId();
   if (myUserId) {
+    document.getElementById("my-user-id").textContent = myUserId;
     await renderMyFingerprint(myBox, myUserId);
   } else {
+    document.getElementById("my-user-id").textContent = "sign in to see it";
     myBox.textContent = "Sign in to see your fingerprint.";
   }
   showButton.addEventListener("click", async () => {

@@ -55,7 +55,7 @@ check("settings.html loads the vendored QR library before settings.js", () => {
 
 const qrcode = require(path.join(root, "public/js/vendor/qrcode.js"));
 const otpauth =
-  "otpauth://totp/418site:alice%40418site.com?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=YourApp";
+  "otpauth://totp/SecureDove:alice?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=SecureDove";
 
 check("vendored library builds a valid QR matrix for an otpauth URL", () => {
   const qr = qrcode(0, "M");

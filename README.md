@@ -41,14 +41,14 @@ docker compose down
 
 1. Open a normal window and an incognito window.
 2. Make a different account in each one.
-3. In each window, go to `https://localhost/api/users/@me` and copy the `id`.
-4. Go to `/chat`, paste the other account's id under **Private Encrypted Chat**, and click **Open Chat**.
+3. In each window, click **Chat** and copy **Your ID** from the top.
+4. Paste the other account's ID and click **Open Chat**.
 5. Send a few messages.
 
 Now look at what the server actually has:
 
 ```bash
-docker compose exec mongo mongo cse418 --quiet --eval 'db.messages.find({}, {_id:0, ciphertext:1, iv:1}).forEach(printjson)'
+docker compose exec mongo mongo securedove --quiet --eval 'db.messages.find({}, {_id:0, ciphertext:1, iv:1}).forEach(printjson)'
 ```
 
 You'll only see scrambled text.
@@ -95,6 +95,8 @@ python3 tests/username_unique/test_username_unique.py
 - **No forward secrecy.** Each pair of users shares one long-term key, so if a private key ever got stolen, old messages could be read too. Signal fixes this by changing keys all the time.
 - **One browser only.** Your key lives in one browser, so you can't read old messages on another device.
 - **You have to compare fingerprints yourself.** If you skip it, a dishonest server could hand you the wrong key.
+
+The basic page layout came from a starter template we were given.
 
 ## Built with
 

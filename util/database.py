@@ -13,7 +13,7 @@ else:
     print("using local db")
     mongo_client = MongoClient("localhost")
 
-db = mongo_client["cse418"]
+db = mongo_client["securedove"]
 
 chat_collection = db["chat"]
 user_collection = db["user"]

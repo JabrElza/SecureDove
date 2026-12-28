@@ -231,7 +231,7 @@ enable2faBtn.addEventListener("click", async () => {
   // Not live yet: the server keeps the old 2FA (or none) until the new code is confirmed below.
 
   // Generate otpauth URL for QR code
-  const otpauthUrl = `otpauth://totp/418site:${encodeURIComponent(`${storedUserSettings.username}@418site.com`)}?secret=${secret}&issuer=YourApp`;
+  const otpauthUrl = `otpauth://totp/SecureDove:${encodeURIComponent(storedUserSettings.username)}?secret=${secret}&issuer=SecureDove`;
 
   // Render the QR code locally so the TOTP secret never leaves the browser
   // (SD-17: it used to be sent to a third-party QR image service).
